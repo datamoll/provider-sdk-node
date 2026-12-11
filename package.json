@@ -1,0 +1,60 @@
+{
+  "name": "@datamoll/provider-sdk",
+  "version": "0.3.1",
+  "description": "Official Datamoll Provider API SDK for Node.js and TypeScript backends.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Datamoll",
+  "homepage": "https://docs.datamollcore.com/sdk/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/datamoll/provider-sdk-node.git"
+  },
+  "bugs": {
+    "url": "https://github.com/datamoll/provider-sdk-node/issues"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "examples",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    ".env.example"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "generate:types": "node scripts/generate-types.mjs",
+    "prebuild": "npm run generate:types",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretypecheck": "npm run generate:types",
+    "test": "vitest run",
+    "prepack": "npm run build",
+    "pack:local": "npm pack"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "datamoll",
+    "provider-api",
+    "sdk",
+    "digital-goods"
+  ],
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  }
+}
