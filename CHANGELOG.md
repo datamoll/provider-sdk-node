@@ -9,8 +9,8 @@ change beta APIs, but breaking changes are called out here.
 
 ### Changed
 
-- Published on npm as `@datamoll/provider-sdk` with provenance; the code is
-  the same as `0.3.0`. The package now carries the MIT `LICENSE` and links to
+- Published on npm as `@datamoll/provider-sdk`; the code is the same as
+  `0.3.0`. The package now carries the MIT `LICENSE` and links to
   its source repository and issues.
 - `0.3.0` stays on the Datamoll docs host unchanged; it is not on npm.
 

@@ -34,8 +34,7 @@ npm install @datamoll/provider-sdk
 ```
 
 Requires Node.js 18 or newer. The package is published on npm as
-[`@datamoll/provider-sdk`](https://www.npmjs.com/package/@datamoll/provider-sdk)
-with provenance, so `npm audit signatures` can check where it was built.
+[`@datamoll/provider-sdk`](https://www.npmjs.com/package/@datamoll/provider-sdk).
 
 Setups that point the `@datamoll` scope at the Datamoll docs host
 (`@datamoll:registry=https://docs.datamollcore.com/npm/` in `.npmrc`) keep
