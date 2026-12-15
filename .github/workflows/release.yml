@@ -1,0 +1,98 @@
+name: Release
+
+# Push a tag vX.Y.Z that equals package.json version to publish on npm.
+# npm trusts this workflow through trusted publishing (no token is stored).
+# npm configures it only for a package that already exists, so the very first
+# version is published by hand (see PUBLISHING.md in the Datamoll source tree).
+#
+# Two jobs, as for Python: the build job installs the development tools (some
+# run install scripts) without the right to publish; the publish job installs
+# nothing from the package and only uploads the archive the build job made.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.package.outputs.name }}
+      version: ${{ steps.package.outputs.version }}
+      file: ${{ steps.pack.outputs.file }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "24"
+      - run: npm install -g npm@11.21.3
+      - run: npm ci
+      - name: Tag equals package version
+        id: package
+        run: |
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - run: npm test
+      - name: Pack
+        id: pack
+        run: |
+          mkdir dist-npm
+          file=$(npm pack --pack-destination dist-npm | tail -n 1)
+          test -f "dist-npm/$file"
+          sha256sum "dist-npm/$file"
+          echo "file=$file" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: npm-package
+          path: dist-npm/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@datamoll/provider-sdk
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: npm with trusted publishing
+        run: npm install -g npm@11.21.3
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: npm-package
+          path: dist-npm/
+      # A version published by hand (the first one) is not published again:
+      # npm refuses a second upload of the same version.
+      - name: Version already on npm
+        id: published
+        env:
+          NAME: ${{ needs.build.outputs.name }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          found=$(npm view "$NAME@$VERSION" version --registry=https://registry.npmjs.org/ 2>/dev/null || true)
+          if [ "$found" = "$VERSION" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$NAME@$VERSION is already on npm, nothing to publish"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.published.outputs.exists != 'true'
+        env:
+          FILE: ${{ needs.build.outputs.file }}
+        run: |
+          sha256sum "./dist-npm/$FILE"
+          npm publish "./dist-npm/$FILE" --access public --provenance
